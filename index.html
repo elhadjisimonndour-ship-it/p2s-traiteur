@@ -161,12 +161,19 @@ function ajouterAuPanier(index,pieces){
 function liste(){
   const q = $("q").value.trim().toLowerCase();
   const res = PLATS.map((p,i)=>({...p,i})).filter(p => (cat==="Tout"||p.cat===cat) && p.nom.toLowerCase().includes(q));
-  $("grid").innerHTML = res.map(p => `<a class="card" href="#plat-${p.i}">${photo(p,"Photo : "+p.nom)}<h3>${p.nom}</h3><div class="meta"><strong>${fcfa(p.prix)}</strong><span>100 pièces</span></div></a>`).join("") || "<p>Aucun article trouvé. Essayez un autre nom.</p>";
+  $("grid").innerHTML = res.map(p => `<article class="card">${photo(p,"Photo : "+p.nom)}<h3>${p.nom}</h3><div class="meta"><strong>${fcfa(p.prix)}</strong><span>100 pièces</span></div><button class="btn card-add" type="button" data-add="${p.i}">Ajouter au panier</button><a class="btn" href="#plat-${p.i}">Voir les détails</a></article>`).join("") || "<p>Aucun article trouvé. Essayez un autre nom.</p>";
 }
 function categories(){
   $("cats").innerHTML = CATS.map(c => `<button class="cat" aria-pressed="${c.nom===cat}" data-c="${c.nom}">${photo(c,"Photo")}${c.nom}</button>`).join("");
 }
 $("cats").onclick = e => { const b = e.target.closest("button"); if(b){cat=b.dataset.c; categories(); liste();} };
+$("grid").onclick = e => {
+  const b = e.target.closest("button[data-add]");
+  if(!b) return;
+  ajouterAuPanier(Number(b.dataset.add),100);
+  b.textContent = "Ajouté ✓";
+  ouvrirPanier();
+};
 $("q").oninput = () => { if(location.hash.startsWith("#plat-")) location.hash=""; liste(); };
 $("voir").onclick = e => { e.preventDefault(); $("plats").scrollIntoView(); };
 
