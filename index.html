@@ -57,6 +57,17 @@ h2{font-size:1.8rem;margin-bottom:18px}
 .cart-total{font-weight:800;font-size:1.15rem;margin:16px 0}
 .cart-add{margin-top:18px;background:var(--o);color:var(--ink);width:100%}
 .cart-empty{color:var(--mut);padding:12px 0}
+#order-form{margin-top:22px;padding-top:18px;border-top:1px solid #dceaf0}
+#order-form h3,#order-success h3{font:800 1.35rem "Baloo 2",sans-serif;margin:8px 0 14px}
+#order-form>label:not(.order-consent){display:block;font-weight:700;margin:12px 0 5px}
+#order-form input:not([type=checkbox]),#order-form textarea{display:block;width:100%;max-width:none;border:1px solid #c6dce5;border-radius:14px;padding:12px 14px;font:inherit;background:#fff;box-shadow:none}
+#order-form textarea{resize:vertical}
+#order-form .order-consent{display:flex;align-items:flex-start;gap:10px;margin:16px 0;font-size:.95rem}
+#order-form .order-consent input{flex:none;width:20px;height:20px;margin-top:3px}
+#order-form .bot-field{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.order-status{margin-top:12px;color:#9a3412}
+.order-success{margin-top:20px;padding:18px;border-radius:18px;background:#e8f7ee;color:#14532d}
+#order-form .btn{width:100%;white-space:normal}
 @media(max-width:520px){.cart-trigger{padding:10px 12px;font-size:.9rem}header input{min-width:120px}.cart-panel{padding:15px;border-radius:20px}}
 
 #detail{display:none}
@@ -86,7 +97,34 @@ footer{color:var(--mut);text-align:center;padding-top:40px}
     <p>Service traiteur et livraison disponibles.</p><br>
     <a class="btn" href="#plats" id="voir">Voir le menu</a>
   </div>
-  <section id="cart-panel" class="cart-panel" hidden aria-live="polite"><div class="cart-heading"><h2>Votre panier</h2><button class="cart-close" id="cart-close" type="button" aria-label="Fermer le panier">✕</button></div><div id="cart-items"></div><div class="cart-total" id="cart-total"></div><p class="notice">Les portions de 50 ou 25 pièces dont le prix n’est pas confirmé seront signalées dans le message WhatsApp. Aucun montant n’est inventé.</p><button class="btn wa" id="cart-checkout" type="button">Envoyer la commande sur WhatsApp</button></section>
+  <section id="cart-panel" class="cart-panel" hidden aria-live="polite"><div class="cart-heading"><h2>Votre panier</h2><button class="cart-close" id="cart-close" type="button" aria-label="Fermer le panier">✕</button></div><div id="cart-items"></div><div class="cart-total" id="cart-total"></div><p class="notice">Les portions de 50 ou 25 pièces dont le prix n’est pas confirmé seront signalées dans le message WhatsApp. Aucun montant n’est inventé.</p><button class="btn wa" id="cart-checkout" type="button">Valider ma commande sur le site</button>
+    <form id="order-form" name="commandes-p2s" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="commandes-p2s">
+      <input type="hidden" name="subject" value="Nouvelle commande P2S Traiteur">
+      <p class="bot-field"><label>Ne pas remplir ce champ <input name="bot-field" type="text" tabindex="-1" autocomplete="off"></label></p>
+      <h3>Vos coordonnées</h3>
+      <label for="order-name">Nom et prénom *</label>
+      <input id="order-name" name="nom" type="text" autocomplete="name" required>
+      <label for="order-phone">Téléphone / WhatsApp *</label>
+      <input id="order-phone" name="telephone" type="tel" inputmode="tel" autocomplete="tel" required>
+      <label for="order-address">Adresse de livraison *</label>
+      <textarea id="order-address" name="adresse_livraison" rows="2" autocomplete="street-address" required></textarea>
+      <label for="order-date">Date souhaitée (facultatif)</label>
+      <input id="order-date" name="date_souhaitee" type="date">
+      <label for="order-notes">Précisions (facultatif)</label>
+      <textarea id="order-notes" name="precisions" rows="2" placeholder="Quartier, repère, heure souhaitée…"></textarea>
+      <label for="order-summary">Récapitulatif de votre commande</label>
+      <textarea id="order-summary" name="commande" rows="7" readonly required></textarea>
+      <p class="notice">Paiement à la livraison. Les frais de livraison et les éventuels prix à confirmer seront validés par P2S Traiteur avant la préparation.</p>
+      <label class="order-consent"><input type="checkbox" name="confirmation_client" value="Je confirme cette commande" required> Je confirme les articles et les quantités indiqués ci-dessus.</label>
+      <button class="btn wa" id="order-submit" type="submit">Confirmer définitivement ma commande</button>
+      <p id="order-status" class="order-status" role="status" aria-live="polite"></p>
+    </form>
+    <div id="order-success" class="order-success" role="status" aria-live="polite" hidden>
+      <h3>Commande enregistrée !</h3>
+      <p>Merci. Votre commande a bien été transmise à P2S Traiteur. Le paiement se fera à la livraison. P2S Traiteur vous contactera pour confirmer la disponibilité, les frais de livraison et les éventuels prix à préciser.</p>
+    </div>
+  </section>
   <section class="reveal"><h2>Catégories</h2><div class="cats" id="cats"></div></section>
   <section id="plats"><h2>Notre menu</h2><div class="grid" id="grid" aria-live="polite"></div></section>
   <section class="reveal"><h2>Contact et adresse</h2>
@@ -216,9 +254,39 @@ $("cart-checkout").onclick = () => {
   });
   const total = panier.reduce((sum,item)=>sum+(item.prix==null?0:item.prix*item.qte),0);
   const inconnu = panier.some(item=>item.prix==null);
-  const recap = `Bonjour P2S Traiteur, je souhaite passer cette commande :\\n\\n${lignes.join("\\n")}\\n\\nSous-total connu : ${fcfa(total)}${inconnu ? "\\nMerci de me confirmer les prix des portions concernées." : ""}\\n\\nMerci.`;
-  window.open(`https://wa.me/${NUMERO}?text=${encodeURIComponent(recap)}`,"_blank","noopener");
+  $("order-summary").value = lignes.join("\n") + "\n\nSous-total connu : " + fcfa(total) +
+    (inconnu ? "\nCertains prix restent à confirmer par P2S Traiteur." : "") +
+    "\nFrais de livraison : à confirmer par P2S Traiteur.\nMode de paiement : à la livraison.";
+  $("order-form").hidden = false;
+  $("order-success").hidden = true;
+  $("order-form").scrollIntoView({behavior:"smooth",block:"start"});
 };
+$("order-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = $("order-submit");
+  const status = $("order-status");
+  submit.disabled = true;
+  submit.textContent = "Envoi en cours…";
+  status.textContent = "";
+  try {
+    const response = await fetch("/", {
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams(new FormData(form)).toString()
+    });
+    if(!response.ok) throw new Error("La transmission n'a pas abouti.");
+    form.hidden = true;
+    $("order-success").hidden = false;
+    panier.length = 0;
+    renderCart();
+    $("order-success").scrollIntoView({behavior:"smooth",block:"center"});
+  } catch(error) {
+    status.textContent = "Impossible d'envoyer la commande pour le moment. Vérifiez votre connexion puis réessayez.";
+    submit.disabled = false;
+    submit.textContent = "Confirmer définitivement ma commande";
+  }
+});
 renderCart();
 addEventListener("hashchange", route);
 categories(); liste(); route();
