@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Découvrez le menu de P2S Traiteur au Sénégal : fritures, grillades et assortiments. Consultez les tarifs et commandez directement sur WhatsApp.">
+<meta name="theme-color" content="#0E6E96">
 <title>P2S Traiteur, Sénégal</title>
 <meta name="claude:search" content="Site de P2S Traiteur au Sénégal. On y parcourt le menu à la pièce avec les prix en FCFA et on commande sur WhatsApp. Page bleue, blanche et jaune, adaptée au téléphone.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
@@ -32,6 +34,10 @@ h2{font-size:1.8rem;margin-bottom:18px}
 .grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .card{background:var(--card);border-radius:30px;padding:12px;box-shadow:var(--sh);text-decoration:none;color:inherit;transition:transform .2s}
 .card:hover{transform:translateY(-4px)}
+.card:focus-visible,.btn:focus-visible,.cat:focus-visible,.sizes button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.cat{min-height:150px}
+.notice{margin-top:14px;padding:12px 16px;border-radius:16px;background:#FFF7D6;color:#594600;font-size:.95rem}
+@media(max-width:520px){main,header,footer{padding:14px}header{gap:10px}.logo img{width:48px;height:56px}.promo{padding:30px 20px;border-radius:26px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{padding:9px;border-radius:20px}.card .ph{height:132px;border-radius:15px}.card h3{font-size:1.05rem;margin:9px 5px 0}.meta{padding:4px 5px;gap:5px;flex-wrap:wrap;font-size:.82rem}.cat{flex-basis:94px}.cat .ph{height:94px}#detail .ph{height:230px}}
 .card h3{font-size:1.3rem;margin:12px 8px 0}
 .meta{display:flex;justify-content:space-between;padding:4px 8px;color:var(--mut)}
 .meta strong{color:var(--ink)}
@@ -64,7 +70,7 @@ footer{color:var(--mut);text-align:center;padding-top:40px}
     <a class="btn" href="#plats" id="voir">Voir le menu</a>
   </div>
   <section class="reveal"><h2>Catégories</h2><div class="cats" id="cats"></div></section>
-  <section id="plats"><h2>Notre menu</h2><div class="grid" id="grid"></div></section>
+  <section id="plats"><h2>Notre menu</h2><div class="grid" id="grid" aria-live="polite"></div></section>
   <section class="reveal"><h2>Contact et adresse</h2>
     <div class="info">
       <p><strong>Philippe Sékène Sarr</strong></p>
@@ -121,7 +127,7 @@ function route(){
   $("detail").style.display = p ? "block" : "none";
   if(!p) return;
   const Q = p.nom.startsWith("Mix") ? [100] : [100,50,25];
-  $("detail").innerHTML = `<a class="btn" href="#">Retour au menu</a>${photo(p,"Photo : "+p.nom)}<h2>${p.nom}</h2><div class="sizes">${Q.map(n=>`<button data-n="${n}">${n} pièces</button>`).join("")}</div><p class="price" id="prix"></p><a class="btn wa" id="wa" target="_blank" rel="noopener">Commander sur WhatsApp</a>`;
+  $("detail").innerHTML = `<a class="btn" href="#">Retour au menu</a>${photo(p,"Photo : "+p.nom)}<h2>${p.nom}</h2><div class="sizes">${Q.map(n=>`<button data-n="${n}">${n} pièces</button>`).join("")}</div><p class="price" id="prix"></p><p class="notice">Le tarif affiché concerne 100 pièces. Pour 50 ou 25 pièces, le prix est à confirmer directement avec P2S Traiteur sur WhatsApp.</p><a class="btn wa" id="wa" target="_blank" rel="noopener" aria-label="Commander ce produit sur WhatsApp">Commander sur WhatsApp</a>`;
   const choisir = n => {
     const montant = n===100 ? fcfa(p.prix) : "Prix à confirmer";
     $("prix").textContent = montant;
