@@ -312,8 +312,8 @@ $("order-form").addEventListener("submit", async event => {
     const url = "https://wa.me/" + NUMERO + "?text=" + encodeURIComponent(lines.join("\n"));
     status.textContent = "Votre commande est préparée. Vérifiez les informations puis envoyez le message dans WhatsApp pour la transmettre à P2S.";
     submit.textContent = "Ouvrir WhatsApp pour confirmer";
-    const opened = window.open(url, "_blank", "noopener,noreferrer");
-    if (!opened) window.location.href = url;
+    submit.disabled = false;
+    window.location.href = url;
   } catch(error) {
     status.textContent = "Impossible de préparer la commande. Vérifiez les informations puis réessayez.";
     submit.disabled = false;
