@@ -135,7 +135,7 @@ footer{color:var(--mut);text-align:center;padding-top:40px}
       <textarea id="order-summary" name="commande" rows="7" readonly required></textarea>
       <p class="notice">Paiement à la livraison. Les frais de livraison et les éventuels prix à confirmer seront validés par P2S Traiteur avant la préparation.</p>
       <label class="order-consent"><input type="checkbox" name="confirmation_client" value="Je confirme cette commande" required> Je confirme les articles et les quantités indiqués ci-dessus.</label>
-      <button class="btn wa" id="order-submit" type="submit">Confirmer définitivement ma commande</button>
+      <button class="btn wa" id="order-submit" type="submit">Continuer sur WhatsApp pour confirmer</button>
       <p id="order-status" class="order-status" role="status" aria-live="polite"></p>
     </form>
     <div id="order-success" class="order-success" role="status" aria-live="polite" hidden>
@@ -187,9 +187,18 @@ const $ = id => document.getElementById(id);
 const fcfa = n => n.toLocaleString("fr-FR") + " FCFA";
 const photo = (p, txt) => `<div class="ph" role="img" aria-label="${p.nom}" ${p.img ? `style="background-image:url('${p.img}')">` : `>${txt}`}</div>`;
 let cat = "Tout";
-const panier = [];
+const CART_STORAGE_KEY = "p2s-panier-v1";
+const panier = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(item => Number.isInteger(item.index) && item.index >= 0 && item.index < PLATS.length && [25,50,100].includes(item.pieces) && Number.isInteger(item.qte) && item.qte > 0 && item.qte <= 99)
+      .map(item => ({index:item.index,pieces:item.pieces,prix:item.pieces===100?PLATS[item.index].prix:null,qte:item.qte}));
+  } catch { return []; }
+})();
 const formatPrice = value => value == null ? "Prix à confirmer" : fcfa(value);
 function renderCart(){
+  try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(panier)); } catch {}
   const count = panier.reduce((sum,item)=>sum+item.qte,0);
   $("cart-count").textContent = count;
   $("cart-items").innerHTML = panier.length ? panier.map((item,i)=> {
@@ -288,21 +297,27 @@ $("order-form").addEventListener("submit", async event => {
   submit.textContent = "Envoi en cours…";
   status.textContent = "";
   try {
-    const response = await fetch("/", {
-      method:"POST",
-      headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:new URLSearchParams(new FormData(form)).toString()
-    });
-    if(!response.ok) throw new Error("La transmission n'a pas abouti.");
-    form.hidden = true;
-    $("order-success").hidden = false;
-    panier.length = 0;
-    renderCart();
-    $("order-success").scrollIntoView({behavior:"smooth",block:"center"});
+    const data = new FormData(form);
+    const lines = [
+      "Bonjour P2S Traiteur, je souhaite confirmer cette commande.",
+      "Nom : " + data.get("nom"),
+      "Téléphone : " + data.get("telephone"),
+      "Adresse de livraison : " + data.get("adresse_livraison"),
+      data.get("date_souhaitee") ? "Date souhaitée : " + data.get("date_souhaitee") : "",
+      "Commande :",
+      data.get("commande"),
+      data.get("precisions") ? "Précisions : " + data.get("precisions") : "",
+      "Paiement : à la livraison. Merci de confirmer la disponibilité, le total et les frais de livraison."
+    ].filter(Boolean);
+    const url = "https://wa.me/" + NUMERO + "?text=" + encodeURIComponent(lines.join("\n"));
+    status.textContent = "Votre commande est préparée. Vérifiez les informations puis envoyez le message dans WhatsApp pour la transmettre à P2S.";
+    submit.textContent = "Ouvrir WhatsApp pour confirmer";
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) window.location.href = url;
   } catch(error) {
-    status.textContent = "Impossible d'envoyer la commande pour le moment. Vérifiez votre connexion puis réessayez.";
+    status.textContent = "Impossible de préparer la commande. Vérifiez les informations puis réessayez.";
     submit.disabled = false;
-    submit.textContent = "Confirmer définitivement ma commande";
+    submit.textContent = "Continuer sur WhatsApp pour confirmer";
   }
 });
 renderCart();
