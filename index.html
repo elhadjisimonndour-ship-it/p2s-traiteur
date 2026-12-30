@@ -294,31 +294,41 @@ $("order-form").addEventListener("submit", async event => {
   const submit = $("order-submit");
   const status = $("order-status");
   submit.disabled = true;
-  submit.textContent = "Envoi en cours…";
+  submit.textContent = "Enregistrement en cours…";
   status.textContent = "";
+  const data = new FormData(form);
+  const orderText = String(data.get("commande") || "");
+  const notes = String(data.get("precisions") || "");
+  let reference = "";
+  let saved = false;
   try {
-    const data = new FormData(form);
-    const lines = [
-      "Bonjour P2S Traiteur, je souhaite confirmer cette commande.",
-      "Nom : " + data.get("nom"),
-      "Téléphone : " + data.get("telephone"),
-      "Adresse de livraison : " + data.get("adresse_livraison"),
-      data.get("date_souhaitee") ? "Date souhaitée : " + data.get("date_souhaitee") : "",
-      "Commande :",
-      data.get("commande"),
-      data.get("precisions") ? "Précisions : " + data.get("precisions") : "",
-      "Paiement : à la livraison. Merci de confirmer la disponibilité, le total et les frais de livraison."
-    ].filter(Boolean);
-    const url = "https://wa.me/" + NUMERO + "?text=" + encodeURIComponent(lines.join("\n"));
-    status.textContent = "Votre commande est préparée. Vérifiez les informations puis envoyez le message dans WhatsApp pour la transmettre à P2S.";
-    submit.textContent = "Ouvrir WhatsApp pour confirmer";
-    submit.disabled = false;
-    window.location.href = url;
-  } catch(error) {
-    status.textContent = "Impossible de préparer la commande. Vérifiez les informations puis réessayez.";
-    submit.disabled = false;
-    submit.textContent = "Continuer sur WhatsApp pour confirmer";
+    const response = await [object Promise]);
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "Enregistrement impossible");
+    reference = result.reference || "";
+    saved = true;
+  } catch (error) {
+    console.error("P2S order save failed", error);
   }
+  const lines = [
+    "Bonjour P2S Traiteur, je souhaite confirmer cette commande.",
+    reference ? "Référence site : " + reference : "",
+    "Nom : " + data.get("nom"),
+    "Téléphone : " + data.get("telephone"),
+    "Adresse de livraison : " + data.get("adresse_livraison"),
+    data.get("date_souhaitee") ? "Date souhaitée : " + data.get("date_souhaitee") : "",
+    "Commande :",
+    orderText,
+    notes ? "Précisions : " + notes : "",
+    "Paiement : à la livraison. Merci de confirmer la disponibilité, le total et les frais de livraison."
+  ].filter(Boolean);
+  const url = "https://wa.me/" + NUMERO + "?text=" + encodeURIComponent(lines.join("\n"));
+  status.textContent = saved
+    ? "Commande enregistrée dans le suivi P2S (" + reference + "). WhatsApp va s’ouvrir : envoyez le message pour confirmer au traiteur."
+    : "Attention : l’enregistrement administratif a échoué. Vous pouvez quand même envoyer votre commande par WhatsApp.";
+  submit.textContent = "Ouvrir WhatsApp pour confirmer";
+  submit.disabled = false;
+  window.location.href = url;
 });
 renderCart();
 addEventListener("hashchange", route);
